@@ -17,9 +17,13 @@ def create_app():
     # Initialize extensions
     db.init_app(app)
 
-    # Register blueprints
+    from routes.auth import auth_bp
+    from routes.users import users_bp
+    from routes.onboard import onboard_bp
+
     app.register_blueprint(auth_bp, url_prefix="/api/auth")
     app.register_blueprint(users_bp, url_prefix="/api/users")
+    app.register_blueprint(onboard_bp, url_prefix="/api/onboard")
 
     # Create all tables
     with app.app_context():

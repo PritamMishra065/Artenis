@@ -277,3 +277,138 @@ body {
 @keyframes l13{ 
   100%{transform: rotate(1turn)}
 }
+
+/* ───────────────────────────────────────────────────────────── */
+/* Dashboard Topbar & Slider UI */
+/* ───────────────────────────────────────────────────────────── */
+.dashboard-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+  padding: 16px 24px;
+  background: rgba(22, 22, 35, 0.8);
+  border-bottom: 1px solid var(--glass-border);
+  border-radius: 12px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+}
+
+.topbar-section {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.topbar-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(0,0,0,0.3);
+  padding: 8px 16px;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.05);
+}
+
+.provider-select {
+  background: transparent;
+  color: var(--text-primary);
+  border: none;
+  outline: none;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.provider-select option {
+  background: var(--bg-deep);
+  color: var(--text-primary);
+}
+
+/* Timeline & Slider */
+.timeline-container {
+  overflow: hidden;
+  position: relative;
+  width: 100%;
+}
+
+.timeline-slider {
+  display: flex;
+  transition: transform 0.5s cubic-bezier(0.4, 0.0, 0.2, 1);
+  width: 300%; /* 3 slides = 300% */
+}
+
+.timeline-slide {
+  width: 33.3333%; /* 100% / 3 */
+  min-width: 33.3333%;
+  padding: 0 12px;
+}
+
+/* Timeline Navigation */
+.timeline-header {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 32px;
+  gap: 16px;
+}
+
+.timeline-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-weight: 500;
+  cursor: pointer;
+  padding: 8px 16px;
+  border-radius: 20px;
+  transition: all 0.3s ease;
+}
+
+.timeline-step.active {
+  color: #fff;
+  background: var(--accent-color);
+  box-shadow: 0 0 12px rgba(88, 101, 242, 0.4);
+}
+
+.timeline-line {
+  height: 2px;
+  width: 40px;
+  background: var(--glass-border);
+}
+
+/* Markdown Rendering */
+.markdown-body {
+  font-size: 1rem;
+  line-height: 1.7;
+  color: var(--text-primary);
+  text-align: left;
+}
+
+.markdown-body h1, .markdown-body h2, .markdown-body h3 {
+  margin-top: 1.5rem;
+  margin-bottom: 1rem;
+  color: #fff;
+  border-bottom: 1px solid var(--glass-border);
+  padding-bottom: 8px;
+}
+
+.markdown-body pre {
+  background: rgba(0,0,0,0.5);
+  padding: 16px;
+  border-radius: 8px;
+  overflow-x: auto;
+  margin: 1rem 0;
+  border: 1px solid var(--glass-border);
+}
+
+.markdown-body code {
+  font-family: monospace;
+  background: rgba(0,0,0,0.3);
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.markdown-body ul, .markdown-body ol {
+  padding-left: 2rem;
+  margin-bottom: 1rem;
+}

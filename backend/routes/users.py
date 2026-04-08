@@ -65,3 +65,52 @@ def get_user(user_id):
             "message": f"User with id {user_id} not found"
         }), 404
     return jsonify({"user": user.to_dict()}), 200
+
+
+@users_bp.route("/me/repos", methods=["GET"])
+@require_auth
+def get_my_repos():
+    """
+    Fetches the authenticated user's repositories from GitHub.
+    Uses the user's stored github_access_token.
+    """
+    import requests
+    from flask import g
+    
+    user = g.current_user
+    if not user.github_access_token:
+        return jsonify({"error": "no_token", "message": "User has no GitHub access token"}), 400
+
+    try:
+        # We can fetch first 100 repositories to show a good list.
+        response = requests.get(
+            "https://api.github.com/user/repos",
+            params={"per_page": 100, "sort": "updated"},
+            headers={
+                "Authorization": f"Bearer {user.github_access_token}",
+                "Accept": "application/vnd.github+json",
+                "X-GitHub-Api-Version": "2022-11-28",
+            },
+            timeout=10,
+        )
+        response.raise_for_status()
+        repos = response.json()
+        
+        # Extract minimal fields to send to frontend
+        repo_data = []
+        for r in repos:
+            repo_data.append({
+                "id": r.get("id"),
+                "name": r.get("name"),
+                "full_name": r.get("full_name"),
+                "description": r.get("description"),
+                "html_url": r.get("html_url"),
+                "private": r.get("private"),
+                "updated_at": r.get("updated_at")
+            })
+            
+        return jsonify({"repos": repo_data}), 200
+
+    except requests.exceptions.RequestException as e:
+        logger.error(f"Failed to fetch user repos: {e}")
+        return jsonify({"error": "github_api_error", "message": "Failed to fetch repositories from GitHub"}), 502

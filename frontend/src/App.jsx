@@ -1,6 +1,7 @@
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
+import GetStarted from './pages/GetStarted';
 
 function App() {
   return (
@@ -10,6 +11,7 @@ function App() {
         <Router>
           <Routes>
             <Route path="/" element={<Login />} />
+            <Route path="/get-started" element={<GetStarted />} />
             <Route path="/dashboard" element={<Dashboard />} />
           </Routes>
         </Router>

@@ -41,3 +41,9 @@ class Config:
     JWT_ALGORITHM = "HS256"
     JWT_ACCESS_TOKEN_EXPIRY_MINUTES = 60         # 1 hour
     JWT_REFRESH_TOKEN_EXPIRY_DAYS = 30           # 30 days
+
+    # ─────────────────────────────────────────────────────────────
+    # AI PROVIDER CONFIG
+    AI_PROVIDER = os.getenv("AI_PROVIDER", "gemini")
+    GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
+    GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")

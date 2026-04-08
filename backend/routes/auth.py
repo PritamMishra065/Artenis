@@ -193,7 +193,7 @@ def github_callback():
     # Redirect to frontend with tokens in query params
     # In production: use HttpOnly cookies instead of query params
     return redirect(
-        f"http://localhost:5173/dashboard"
+        f"http://localhost:5173/get-started"
         f"?access_token={access_token}"
         f"&refresh_token={refresh_token}"
         f"&user_id={user.id}"
