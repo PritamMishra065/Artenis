@@ -24,16 +24,36 @@ def call_ai(provider, gemini_key, groq_key, prompt):
 
 def call_gemini(api_key, prompt):
     logger.info("[GEMINI] Sending request...")
-    try:
-        import google.generativeai as genai
-        genai.configure(api_key=api_key)
-        model = genai.GenerativeModel('gemini-1.5-flash')
-        response = model.generate_content(prompt)
-        logger.info(f"[GEMINI] OK. Response length: {len(response.text)}")
-        return response.text
-    except Exception as e:
-        logger.error(f"[GEMINI] ERROR: {type(e).__name__}: {e}", exc_info=True)
-        return f"**Gemini Error:** `{type(e).__name__}: {e}`"
+    from flask import current_app
+    import google.generativeai as genai
+    genai.configure(api_key=api_key)
+    
+    gemini_model_cfg = current_app.config.get("GEMINI_MODEL")
+    models_to_try = [
+        gemini_model_cfg if gemini_model_cfg else None,
+        "gemini-3-flash-preview",
+        "gemini-1.5-flash-latest",
+        "gemini-1.5-pro-latest",
+        "gemini-2.0-flash",
+        "gemini-1.5-flash",
+        "gemini-1.5-pro",
+    ]
+    models_to_try = [m for m in models_to_try if m]
+
+    last_error = None
+    for model_name in models_to_try:
+        try:
+            logger.info(f"[GEMINI] Trying model: {model_name}")
+            model = genai.GenerativeModel(model_name)
+            response = model.generate_content(prompt)
+            logger.info(f"[GEMINI] OK with {model_name}. Response length: {len(response.text)}")
+            return response.text
+        except Exception as e:
+            logger.warning(f"[GEMINI] Model {model_name} failed: {e}")
+            last_error = e
+
+    logger.error(f"[GEMINI] All models failed. Last error: {type(last_error).__name__}: {last_error}", exc_info=True)
+    return f"**Gemini Error:** All models failed. Last error: `{type(last_error).__name__}: {last_error}`"
 
 
 def call_groq(api_key, prompt):
@@ -195,15 +215,20 @@ def analyze_commits():
     logger.info(f"[COMMITS] Fetched {len(commits_data)} commits. Sending to AI...")
 
     # Build AI prompt from commit metadata only (no full code)
+    import json as _json, re as _re
     commit_lines = []
     for i, c in enumerate(commits_data):
         files_str = ", ".join(c["files_changed"]) if c["files_changed"] else "—"
         commit_lines.append(
-            f"{i+1}. [{c['sha']}] {c['message']} | by {c['author']} | +{c['additions']} -{c['deletions']} lines | files: {files_str}"
+            f"{i}. [{c['sha']}] {c['message']} | by {c['author']} | +{c['additions']} -{c['deletions']} lines | files: {files_str}"
         )
     commits_text = "\n".join(commit_lines)
 
-    prompt = f"""You are a senior software engineer reviewing the recent commit history of a GitHub repository.
+    gemini_key = current_app.config.get("GEMINI_API_KEY", "")
+    groq_key = current_app.config.get("GROQ_API_KEY", "")
+
+    # Prompt 1: overall markdown analysis
+    prompt_analysis = f"""You are a senior software engineer reviewing the recent commit history of a GitHub repository.
 Based on the last 10 commits (message, author, lines changed, files touched), provide:
 
 1. **Project Overview**: What kind of project is this? What is being built?
@@ -215,12 +240,33 @@ Keep the language simple, clear, and beginner-friendly. Use markdown formatting.
 COMMIT HISTORY:
 {commits_text}
 """
-
-    gemini_key = current_app.config.get("GEMINI_API_KEY", "")
-    groq_key = current_app.config.get("GROQ_API_KEY", "")
-    analysis = call_ai(provider, gemini_key, groq_key, prompt)
-
+    analysis = call_ai(provider, gemini_key, groq_key, prompt_analysis)
     logger.info(f"[COMMITS] AI analysis done. Length={len(analysis)}")
+
+    # Prompt 2: per-commit one-liner explanations as JSON
+    prompt_explain = f"""You are a developer tool that explains Git commits in plain English.
+For each commit below, write a single concise sentence (max 20 words) explaining WHAT changed and WHY it matters.
+Respond ONLY with a valid JSON object mapping the index number to the explanation string.
+Example: {{"0": "Added OAuth login so users can sign in with GitHub.", "1": "Fixed crash when token expired."}}
+
+Commits:
+{commits_text}
+"""
+    raw_explain = call_ai(provider, gemini_key, groq_key, prompt_explain)
+    logger.info(f"[COMMITS] Per-commit explain raw: {raw_explain[:300]}")
+
+    # Parse explanation JSON robustly
+    explanation_map = {}
+    try:
+        json_match = _re.search(r'\{[^{}]+\}', raw_explain, _re.DOTALL)
+        if json_match:
+            explanation_map = _json.loads(json_match.group())
+    except Exception as e:
+        logger.warning(f"[COMMITS] Could not parse explanation JSON: {e}")
+
+    # Attach per-commit explanation
+    for i, c in enumerate(commits_data):
+        c["explanation"] = explanation_map.get(str(i), "")
 
     return jsonify({
         "commits": commits_data,

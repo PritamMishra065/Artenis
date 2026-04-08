@@ -81,93 +81,117 @@ function OnboardSlide({ selectedRepo, provider, onNext }) {
   );
 }
 
-// ─── Commit Node (git tree item) ─────────────────────────────────────────────
-function CommitNode({ commit, index, isLeft }) {
+// ─── Horizontal Commit Node ────────────────────────────────────────────────────
+function HorizontalCommitNode({ commit, index, isLast }) {
+  const isTop = index % 2 === 0;
+  // Node Y offsets from center (we will use an SVG with height 100px)
+  const startY = isTop ? 20 : 80;
+  const endY = isTop ? 80 : 20;
   const isSignificant = commit.additions + commit.deletions > 50;
-  const dotColor = isSignificant ? 'var(--accent-color)' : '#475569';
-  const dotGlow = isSignificant ? '0 0 10px rgba(88, 101, 242, 0.6)' : 'none';
+  const strokeColor = isSignificant ? "rgba(16, 185, 129, 0.4)" : "rgba(88, 101, 242, 0.4)";
+  const nodeGlow = isSignificant ? "0 0 20px rgba(16, 185, 129, 0.6)" : "0 0 20px rgba(88, 101, 242, 0.6)";
+  const borderColor = isSignificant ? "#10B981" : "var(--accent-color)";
+
+  // Container height is 600px, SVG is at top 250px.
+  // Node Centers: Top Node = 270px, Bottom Node = 330px.
+  const nodeCenterY = 250 + startY;
 
   return (
-    <div style={{
-      display: 'flex',
-      alignItems: 'flex-start',
-      gap: '0',
-      marginBottom: '2px',
-      flexDirection: isLeft ? 'row' : 'row-reverse',
-    }}>
-      {/* Card */}
-      <div style={{
-        width: 'calc(50% - 28px)',
-        background: 'rgba(22, 22, 35, 0.7)',
-        border: `1px solid ${isSignificant ? 'rgba(88,101,242,0.4)' : 'var(--glass-border)'}`,
-        borderRadius: '10px',
-        padding: '12px 16px',
-        position: 'relative',
-      }}>
-        {/* Arrow pointing to center */}
-        <div style={{
-          position: 'absolute',
-          top: '14px',
-          [isLeft ? 'right' : 'left']: '-8px',
-          width: '8px',
-          height: '8px',
-          borderTop: '1px solid var(--glass-border)',
-          borderRight: isLeft ? '1px solid var(--glass-border)' : 'none',
-          borderLeft: isLeft ? 'none' : '1px solid var(--glass-border)',
-          transform: isLeft ? 'rotate(45deg)' : 'rotate(-135deg)',
-          background: 'rgba(22,22,35,0.9)',
-        }} />
+    <div style={{ position: 'relative', minWidth: '340px', height: '600px', flexShrink: 0, display: 'flex', justifyContent: 'center' }} className="commit-card-hover-container">
+      
+      {/* Wavy Connecting Line */}
+      {!isLast && (
+        <svg style={{ position: 'absolute', top: '250px', left: '50%', width: '340px', height: '100px', pointerEvents: 'none', zIndex: 0, overflow: 'visible' }}>
+          <path 
+            d={`M 0 ${startY} C 170 ${startY}, 170 ${endY}, 340 ${endY}`} 
+            stroke={strokeColor}
+            strokeWidth="3" 
+            fill="none" 
+          />
+        </svg>
+      )}
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
-          <code style={{ fontSize: '0.75rem', background: 'rgba(0,0,0,0.4)', padding: '2px 6px', borderRadius: '4px', color: 'var(--accent-color)' }}>
-            {commit.sha}
-          </code>
-          {isSignificant && (
-            <span style={{ fontSize: '0.7rem', background: 'rgba(88,101,242,0.15)', color: 'var(--accent-color)', padding: '1px 6px', borderRadius: '10px', border: '1px solid rgba(88,101,242,0.3)' }}>
-              key commit
-            </span>
-          )}
-        </div>
-        <p style={{ margin: '0 0 8px', fontSize: '0.9rem', fontWeight: '500', color: 'var(--text-primary)', lineHeight: '1.4' }}>
-          {commit.message}
-        </p>
-        <div style={{ display: 'flex', gap: '12px', fontSize: '0.78rem', color: 'var(--text-secondary)', alignItems: 'center', flexWrap: 'wrap' }}>
-          <span>{commit.author}</span>
-          <span>·</span>
-          <span>{new Date(commit.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>
-          <span style={{ display: 'flex', alignItems: 'center', gap: '3px', color: '#10B981' }}>
-            <Plus size={10} />{commit.additions}
-          </span>
-          <span style={{ display: 'flex', alignItems: 'center', gap: '3px', color: '#EF4444' }}>
-            <Minus size={10} />{commit.deletions}
-          </span>
-        </div>
-        {commit.files_changed?.length > 0 && (
-          <div style={{ marginTop: '8px', display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
-            {commit.files_changed.slice(0, 4).map(f => (
-              <span key={f} style={{ fontSize: '0.7rem', background: 'rgba(0,0,0,0.3)', padding: '2px 6px', borderRadius: '4px', color: '#94A3B8', fontFamily: 'monospace' }}>
-                {f.split('/').pop()}
-              </span>
-            ))}
-            {commit.files_changed.length > 4 && (
-              <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>+{commit.files_changed.length - 4} more</span>
-            )}
-          </div>
-        )}
+      {/* The Node Dot */}
+      <div style={{
+        position: 'absolute',
+        top: `${nodeCenterY - 24}px`, // -24px to center the 48px circle
+        left: 'calc(50% - 24px)',
+        width: '48px',
+        height: '48px',
+        borderRadius: '50%',
+        background: 'var(--bg-deep)',
+        border: `2px solid ${borderColor}`,
+        boxShadow: nodeGlow,
+        zIndex: 1,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        color: '#fff',
+        fontSize: '0.75rem',
+        fontWeight: '700',
+        fontFamily: 'monospace',
+      }}>
+        #{commit.sha.substring(0, 4)}
       </div>
 
-      {/* Center spine + dot */}
-      <div style={{ width: '56px', display: 'flex', flexDirection: 'column', alignItems: 'center', flexShrink: 0, paddingTop: '14px' }}>
-        <div style={{
-          width: '12px',
-          height: '12px',
-          borderRadius: '50%',
-          background: dotColor,
-          border: '2px solid var(--bg-deep)',
-          boxShadow: dotGlow,
-          zIndex: 1,
-          transition: 'all 0.2s',
-        }} />
+      {/* Connecting Vertical Line to Card */}
+      <div style={{
+        position: 'absolute',
+        ...(isTop ? { bottom: `${600 - nodeCenterY}px` } : { top: `${nodeCenterY}px` }),
+        height: '40px',
+        width: '2px',
+        background: `linear-gradient(${isTop ? 'to bottom' : 'to top'}, transparent, ${strokeColor})`,
+        left: '50%',
+        transform: 'translateX(-50%)',
+        zIndex: 0
+      }} />
+
+      {/* The Commit Card */}
+      <div style={{
+        position: 'absolute',
+        ...(isTop ? { bottom: `${600 - nodeCenterY + 40}px` } : { top: `${nodeCenterY + 40}px` }),
+        width: '300px',
+        background: 'var(--bg-panel)',
+        border: `1px solid var(--glass-border)`,
+        borderRadius: '12px',
+        padding: '16px',
+        zIndex: 2,
+        boxShadow: '0 8px 32px rgba(0,0,0,0.3)',
+      }} className="commit-card-hover">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px' }}>
+          <code style={{ fontSize: '0.7rem', color: borderColor, background: 'rgba(0,0,0,0.4)', padding: '2px 6px', borderRadius: '4px' }}>
+            {commit.sha}
+          </code>
+          <div style={{ display: 'flex', gap: '6px', fontSize: '0.7rem', fontWeight: 'bold' }}>
+            <span style={{ color: '#10B981' }}>+{commit.additions}</span>
+            <span style={{ color: '#EF4444' }}>-{commit.deletions}</span>
+          </div>
+        </div>
+        
+        <p style={{ margin: '0 0 6px', fontSize: '0.9rem', fontWeight: '500', color: 'var(--text-primary)', lineHeight: '1.4' }}>
+          {commit.message}
+        </p>
+        <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
+          {commit.author} · {new Date(commit.date).toLocaleDateString()}
+        </div>
+
+        {/* AI Explanation directly in the card */}
+        <div style={{ 
+          marginTop: '12px', 
+          padding: '12px', 
+          background: 'rgba(88,101,242,0.08)', 
+          borderLeft: `2px solid var(--accent-color)`, 
+          borderRadius: '4px 8px 8px 4px',
+          fontSize: '0.8rem',
+          color: 'var(--text-primary)',
+          lineHeight: '1.5'
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--accent-color)', fontWeight: '600', marginBottom: '6px', fontSize: '0.75rem' }}>
+            <Zap size={12} /> AI INSIGHT
+          </div>
+          {commit.explanation || "No explanation available for this commit."}
+        </div>
+
       </div>
     </div>
   );
@@ -229,49 +253,62 @@ function ExploreSlide({ selectedRepo, provider, onPrev, onNext }) {
       ) : (
         <div style={{ display: 'flex', gap: '24px', flexDirection: 'column' }}>
 
-          {/* AI Analysis Panel */}
-          {analysis && (
-            <div style={{ background: 'rgba(88,101,242,0.07)', border: '1px solid rgba(88,101,242,0.25)', borderRadius: '10px', padding: '1.2rem 1.5rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px', color: 'var(--accent-color)', fontWeight: '600' }}>
-                <Zap size={16} /> AI Project Overview
-              </div>
-              <div className="markdown-body" style={{ fontSize: '0.9rem', maxHeight: '220px', overflowY: 'auto' }}>
-                <ReactMarkdown>{analysis}</ReactMarkdown>
-              </div>
-            </div>
-          )}
 
-          {/* Git Tree */}
+          {/* Git Tree (Horizontal Timeline) */}
           {commits.length > 0 && (
-            <div style={{ position: 'relative' }}>
-              {/* Vertical spine */}
-              <div style={{
-                position: 'absolute',
-                left: '50%',
-                transform: 'translateX(-50%)',
-                width: '2px',
-                top: 0,
-                bottom: 0,
-                background: 'linear-gradient(to bottom, var(--accent-color), rgba(88,101,242,0.1))',
-              }} />
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', paddingBottom: '16px' }}>
-                {/* Top label */}
-                <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '4px', zIndex: 1, position: 'relative' }}>
-                  <span style={{ background: 'var(--accent-color)', color: '#fff', fontSize: '0.75rem', padding: '2px 12px', borderRadius: '10px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                    <GitBranch size={11} /> main
-                  </span>
+            <div style={{ 
+              marginTop: '1rem',
+              width: '100%', 
+              overflowX: 'auto', 
+              paddingBottom: '24px',
+              paddingTop: '24px',
+              // Hide scrollbar but keep functionality
+              msOverflowStyle: 'none',
+              scrollbarWidth: 'none',
+            }}
+            className="horizontal-scroll"
+            >
+              <div style={{ display: 'flex', alignItems: 'center', padding: '0 40px' }}>
+                {/* Start label */}
+                <div style={{ 
+                  marginRight: '20px', 
+                  flexShrink: 0, 
+                  background: 'var(--accent-color)', 
+                  color: '#fff', 
+                  fontSize: '0.75rem', 
+                  padding: '6px 14px', 
+                  borderRadius: '20px', 
+                  display: 'flex', 
+                  alignItems: 'center', 
+                  gap: '6px',
+                  boxShadow: '0 0 10px rgba(88,101,242,0.4)',
+                  zIndex: 2
+                }}>
+                  <GitBranch size={14} /> MAIN
                 </div>
 
                 {commits.map((commit, idx) => (
-                  <CommitNode key={commit.sha} commit={commit} index={idx} isLeft={idx % 2 === 0} />
+                  <HorizontalCommitNode 
+                    key={commit.sha} 
+                    commit={commit} 
+                    index={idx} 
+                    isLast={idx === commits.length - 1} 
+                  />
                 ))}
 
-                {/* Bottom label */}
-                <div style={{ display: 'flex', justifyContent: 'center', marginTop: '4px', zIndex: 1, position: 'relative' }}>
-                  <span style={{ background: 'rgba(0,0,0,0.4)', color: 'var(--text-secondary)', fontSize: '0.75rem', padding: '2px 12px', borderRadius: '10px', border: '1px solid var(--glass-border)' }}>
-                    oldest of last 10
-                  </span>
+                {/* End label */}
+                <div style={{ 
+                  marginLeft: '20px', 
+                  flexShrink: 0, 
+                  background: 'rgba(0,0,0,0.5)', 
+                  color: 'var(--text-secondary)', 
+                  fontSize: '0.75rem', 
+                  padding: '6px 14px', 
+                  borderRadius: '20px', 
+                  border: '1px solid var(--glass-border)',
+                  zIndex: 2
+                }}>
+                  OLDEST COMMITS
                 </div>
               </div>
             </div>

@@ -412,3 +412,14 @@ body {
   padding-left: 2rem;
   margin-bottom: 1rem;
 }
+
+/* Commit Card Hover Animation */
+.commit-card-hover {
+  transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.3s ease, border-color 0.3s ease;
+}
+
+.commit-card-hover-container:hover .commit-card-hover {
+  transform: scale(1.05) translateY(-5px);
+  box-shadow: 0 12px 40px rgba(88, 101, 242, 0.4);
+  border-color: rgba(88, 101, 242, 0.6);
+}
